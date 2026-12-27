@@ -1,5 +1,51 @@
-# ouiche_fs - a simple educational filesystem for Linux
-The main objective of this project is to provide a simple Linux filesystem for students to build on.
+# LIFE - Light Insertion File systEm
+
+Group project by [Harena002](https://github.com/Harena002), [riwanou](https://github.com/riwanou) and [benoit-desplaces](https://github.com/benoit-desplaces), for the Linux kernel programming course at Sorbonne Université (2024). It extends [ouichefs](https://github.com/rgouicem/ouichefs), a simple educational filesystem for Linux.
+
+Normally, to insert text in the middle of a file, a program has to rewrite everything after it. Here, the filesystem does the insertion: a write adds a block in the middle of the file, and the rest doesn't move.
+
+## What we did
+
+- **Insertion**: `write` inserts data instead of overwriting it, and `read` handles blocks that are not full
+- **Block sizes**: the size of each block is stored next to its number, in the index block of the file
+- **Defragmentation**: an ioctl merges the partial blocks when there are too many
+- **Debug**: ioctls to print the blocks of a file, and sysfs files to change the read and write functions
+- **Tests and benchmarks**: in [`src/user`](src/user)
+
+Our choices and results are explained in the [report](report.pdf) (in French).
+
+This is what the demo prints when inserting in the middle of a file, then after more text at the end and a defragmentation:
+
+```
+0: block with id 257 and size 30:
+        Ceci est le debut de la demo!\n
+
+0: block with id 257 and size 22:
+        Ceci est |Intrusion!\n|
+1: block with id 258 and size 21:
+        le debut de la demo!\n
+
+0: block with id 257 and size 99:
+        Ceci est |Intrusion!\n|le debut de la demo!\n\0\0...\0Apres la fin du fichier!\n
+```
+
+Inserting 1 MB near the start of a 2 MB file takes 20 ms, and 58 ms when the program moves the data itself (in a QEMU virtual machine).
+
+## Run the demo
+
+This needs a virtual machine with a 6.5.7 kernel, and the `share` folder mounted on `/share`.
+
+```bash
+mkdir -p share
+make KERNELDIR=<path to the kernel>
+make img
+# in the virtual machine
+/share/run.sh
+```
+
+The tests and benchmarks can be enabled at the top of `run.sh`.
+
+The rest of this README is about the original ouichefs.
 
 ## Summary
 - [Usage](#Usage)
